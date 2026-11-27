@@ -1,5 +1,5 @@
 #!/bin/bash
-# ~/.claude/settings.json の statusLine と agent-resume のフックだけを chezmoi で管理する。
+# ~/.claude/settings.json の statusLine と、agent-resume・AI Office のフックだけを chezmoi で管理する。
 # ほかの項目は Claude Code 自身も書き換えるので触らない。
 # chezmoi が今の中身を標準入力で渡し、標準出力の内容でファイルを置き換える。
 #
@@ -9,8 +9,17 @@
 # hooks の SessionStart / SessionEnd: agent-resume（~/.local/bin/agent-resume）が herdr-app の
 # ターミナルにセッションを記録し、PC の再起動でタブが戻ったときに claude --resume で再開する。
 # 同じコマンドのフックがあればその場で書き換え、なければ末尾にグループを足す（herdr のフックには触らない）。
+#
+# hooks の PreToolUse（matcher "*"）・UserPromptSubmit・Stop・SessionEnd: AI Office（herdr-app の mod。
+# .chezmoiexternal.toml が ~/.config/herdr-app/mods/ai-office/ に置く）のフック。herdr-app を入れる Apple Silicon の
+# Mac だけ。mods/ai-office/hook/register.sh add と同じく sh "<道>" で登録し、ほかの場所の claude-office-act.sh
+# （リポジトリを clone して登録したものなど）は外す。
 
 status_line='{"type":"command","command":"~/.claude/effort-recorder.sh","refreshInterval":10}'
+office=""
+if [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then
+  office="sh \"$HOME/.config/herdr-app/mods/ai-office/hook/claude-office-act.sh\""
+fi
 
 tmp=$(mktemp) || exit 1
 trap 'rm -f "$tmp" "$tmp.out"' EXIT
@@ -36,7 +45,7 @@ EOF
 fi
 
 [ -s "$tmp" ] || echo '{}' >"$tmp"
-if jq --argjson s "$status_line" --arg bin "$HOME/.local/bin/agent-resume" '
+if jq --argjson s "$status_line" --arg bin "$HOME/.local/bin/agent-resume" --arg office "$office" '
   def upsert($h):
     (. // []) as $groups
     | if any($groups[]; any(.hooks[]?; .command? == $h.command))
@@ -45,9 +54,28 @@ if jq --argjson s "$status_line" --arg bin "$HOME/.local/bin/agent-resume" '
                          else . end)
       else $groups + [{hooks: [$h]}]
       end;
+  # AI Office のフック: ほかの場所の claude-office-act.sh を外し（空になったグループとイベントも消す）、
+  # まだないイベントにだけ足す
+  def office($cmd):
+    def mine: (.command // "") | test("claude-office-act\\.sh");
+    def add($event; $group):
+      if any(.hooks[$event][]?; any(.hooks[]?; .command == $cmd)) then .
+      else .hooks[$event] = ((.hooks[$event] // []) + [$group]) end;
+    if $cmd == "" then . else
+      .hooks |= with_entries(.value |= map(if any(.hooks[]?; mine and .command != $cmd)
+                                           then (.hooks |= map(select((mine | not) or .command == $cmd)))
+                                                | select(.hooks | length > 0)
+                                           else . end)
+                             | select(.value | length > 0))
+      | add("PreToolUse"; {matcher: "*", hooks: [{type: "command", command: $cmd}]})
+      | add("UserPromptSubmit"; {hooks: [{type: "command", command: $cmd}]})
+      | add("Stop"; {hooks: [{type: "command", command: $cmd}]})
+      | add("SessionEnd"; {hooks: [{type: "command", command: $cmd}]})
+    end;
   .statusLine = $s
   | .hooks.SessionStart |= upsert({type: "command", command: "\($bin) record claude", timeout: 5})
   | .hooks.SessionEnd |= upsert({type: "command", command: "\($bin) end claude", timeout: 3})
+  | office($office)
 ' "$tmp" >"$tmp.out"; then
   cat "$tmp.out"
 else

@@ -44,3 +44,24 @@ url = "https://github.com/herdrdev/herdr/releases/latest/download/herdr-linux-{{
 executable = true
 refreshPeriod = "168h"
 {{ end -}}
+{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}
+# Apple Silicon Macs (herdr-app): AI Office (thundermiracle/herdr-ai-office), taken
+# from its main branch's tarball, so no git clone is needed. Each folder under its
+# mods/ goes into ~/.config/herdr-app/mods/. Not exact, so herdr-app's own mods,
+# spaces-dots, and the gpui-kit.d.ts and jsconfig.json herdr-app writes into each
+# mod folder stay. `chezmoi apply --refresh-externals` fetches it again at once.
+# dot_claude/modify_settings.json registers its Claude Code hook, and
+# private_dot_config/herdr-app/modify_keys.json adds its keys.
+[".config/herdr-app/mods"]
+type = "archive"
+url = "https://github.com/thundermiracle/herdr-ai-office/archive/refs/heads/main.tar.gz"
+stripComponents = 2
+include = ["*/mods/**"]
+refreshPeriod = "168h"
+[".config/herdr-app/layouts/ai-office.json"]
+type = "archive-file"
+url = "https://github.com/thundermiracle/herdr-ai-office/archive/refs/heads/main.tar.gz"
+stripComponents = 1
+path = "layouts/ai-office.json"
+refreshPeriod = "168h"
+{{ end -}}

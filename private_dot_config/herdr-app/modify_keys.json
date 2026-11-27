@@ -1,0 +1,40 @@
+#!/bin/bash
+# ~/.config/herdr-app/keys.json に、AI Office（.chezmoiexternal.toml が置く mod）のキーを足す。
+# herdr-ai-office の scripts/keys.sh add と同じ 2 つ:
+#   terminal の cmd-.（overlay.close。オフィスの上に重ねたターミナルを閉じる。Esc はエージェントに届くので）
+#   layout:ai-office の cmd-shift-.（ai-office.open-last。最後にオフィスで開いた人をもう一度開く）
+# ないキーだけ足す（同じキーをほかに使っていれば変えない）。足すものがなければ、今の中身をそのまま返す。
+# keys.json がまだない（herdr-app を一度も起動していない）ときは作らない（2 つだけの keys.json を作ると、既定の
+# ショートカットが全部なくなるので）。herdr-app を一度起動してから、chezmoi apply をもう一度流す。
+# keys.json は一字でも書き換えると人のものになり、Herdr を更新しても新しい既定のショートカットが自動では入らなくなる。
+# chezmoi が今の中身を標準入力で渡し、標準出力の内容でファイルを置き換える（何も出さなければ、ないファイルは作らない）。
+# herdr-app は keys.json の変更を読み直すので、起動中でもそのまま反映される。
+# .chezmoiignore で Apple Silicon の Mac（herdr-app を入れる Mac）以外では無視する。
+
+want='{"terminal":{"cmd-.":"overlay.close"},"layout:ai-office":{"cmd-shift-.":"ai-office.open-last"}}'
+
+tmp=$(mktemp) || exit 1
+trap 'rm -f "$tmp" "$tmp.out"' EXIT
+cat >"$tmp"
+
+# まだない: 作らない
+[ -s "$tmp" ] || exit 0
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "modify_keys.json: jq がないので ~/.config/herdr-app/keys.json に AI Office のキーは足しません" >&2
+  cat "$tmp"
+  exit 0
+fi
+
+# 足すキー: リポジトリのキーのうち、人の keys.json にまだないもの
+missing='. as $have | [$want | to_entries[] | .key as $sec | .value | to_entries[]
+  | {sec: $sec, key: .key, action: .value} | select($have[.sec][.key] == null)]'
+if jq -e --argjson want "$want" "$missing | length == 0" "$tmp" >/dev/null 2>&1; then
+  # 足すものがない: そのまま返す（jq に書き方を変えさせない）
+  cat "$tmp"
+elif jq --argjson want "$want" "reduce ($missing | .[]) as \$r (.; .[\$r.sec][\$r.key] = \$r.action)" "$tmp" >"$tmp.out"; then
+  cat "$tmp.out"
+else
+  echo "modify_keys.json: ~/.config/herdr-app/keys.json が JSON として読めないので変更しません" >&2
+  cat "$tmp"
+fi
