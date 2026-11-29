@@ -1,5 +1,5 @@
 .oh-my-zsh/cache/**
-{{- /* herdr-app is installed on Apple Silicon Macs only (packages.yaml casks_arm64). */}}
-{{ if not (and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64")) }}
+{{- /* herdr-app runs on Macs: the cask on Apple Silicon (packages.yaml casks_arm64), built from source on Intel (herdr_app_intel). */}}
+{{ if ne .chezmoi.os "darwin" }}
 .config/herdr-app/
 {{ end }}

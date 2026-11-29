@@ -9,7 +9,7 @@
 # keys.json は一字でも書き換えると人のものになり、Herdr を更新しても新しい既定のショートカットが自動では入らなくなる。
 # chezmoi が今の中身を標準入力で渡し、標準出力の内容でファイルを置き換える（何も出さなければ、ないファイルは作らない）。
 # herdr-app は keys.json の変更を読み直すので、起動中でもそのまま反映される。
-# .chezmoiignore で Apple Silicon の Mac（herdr-app を入れる Mac）以外では無視する。
+# .chezmoiignore で Mac（herdr-app を入れる）以外では無視する。
 
 want='{"terminal":{"cmd-.":"overlay.close"},"layout:ai-office":{"cmd-shift-.":"ai-office.open-last"}}'
 

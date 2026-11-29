@@ -38,13 +38,14 @@ Homebrew no longer builds bottles for Intel Macs, so `brew bundle` skips upgrade
 
 - `herdr`, `glow` and `bat` are downloaded from their GitHub releases to `~/bin` (`.chezmoiexternal.toml`).
 - `git-delta` is built with `cargo install`. Install [rustup](https://rustup.rs) before `chezmoi apply`.
+- herdr-app is built from source, also with rustup (see [herdr-app on Intel Macs](#herdr-app-on-intel-macs)).
 
 ## herdr
 
 | Machine | Installs |
 | --- | --- |
 | Apple Silicon Mac | [herdr-app](https://github.com/herdrdev/herdr-app) (Homebrew cask) and [herdr-core](https://github.com/herdrdev/herdr-core) |
-| Intel Mac | the herdr TUI and its plugins. herdr-app has no Intel build |
+| Intel Mac | herdr-app built from source and herdr-core, plus the herdr TUI and its plugins |
 | Linux (VPS) | the herdr TUI and its plugins, and herdr-core |
 
 herdr-app runs on herdr-core, not on herdr. The VPS gets herdr-core so herdr-app can add it as a machine. herdr-core goes to `~/.local/bin/herdr-core` once; herdr-app and `hc update` keep it current.
@@ -61,6 +62,12 @@ herdr-app check ~/.config/herdr-app/mods/spaces-dots
 ```
 
 The copies don't update with herdr-app; to pick up a newer `spaces` mod, copy it again and redo the change described at the top of `main.js`.
+
+### herdr-app on Intel Macs
+
+herdr-app has no Intel release or cask, so `chezmoi apply` builds it from source into `~/Applications/Herdr.app` (`run_onchange_after_7_install-herdr-intel-app.sh`). It needs rustup and Xcode (tested with Xcode 26.3, not with the Command Line Tools alone); the script downloads the Zig it needs. The first build takes several minutes and a few GB in `~/.cache/herdr-app-build`.
+
+A build from source doesn't update itself. To update, change `herdr_app_intel` in `.chezmoidata/packages.yaml` (`tag`, and `rust`, `zig` and `zig_sha256` if that tag's CI moved them), run `chezmoi apply`, then quit and reopen Herdr. herdr-app's CI doesn't cover Intel Macs, so a new version can fail to build. The installed app then stays as it was, but `chezmoi apply` stops at that script and retries it each time: set `tag` back.
 
 ### Resuming agents after a restart
 

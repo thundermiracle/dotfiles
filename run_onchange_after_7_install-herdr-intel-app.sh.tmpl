@@ -1,0 +1,56 @@
+{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "amd64") -}}
+#!/bin/bash
+# herdr-app has no Intel release or Homebrew cask, so Intel Macs build it from source
+# (https://github.com/herdrdev/herdr-app#build-from-source) into ~/Applications/Herdr.app.
+# Runs again when the versions in packages.yaml (herdr_app_intel) change: a build
+# from source doesn't update itself.
+# The source, Zig and Cargo's target folder stay in ~/.cache/herdr-app-build for the
+# next build. Deleting it is safe; the installed app doesn't use it.
+set -euo pipefail
+
+tag={{ .packages.herdr_app_intel.tag | quote }}
+rust={{ .packages.herdr_app_intel.rust | quote }}
+zig_version={{ .packages.herdr_app_intel.zig | quote }}
+zig_sha256={{ .packages.herdr_app_intel.zig_sha256 | quote }}
+
+build="$HOME/.cache/herdr-app-build"
+src="$build/herdr-app"
+zig="$build/zig-$zig_version"
+rustup="$HOME/.cargo/bin/rustup"
+
+if [ ! -x "$rustup" ]; then
+  echo "rustup not found. Install rustup (https://rustup.rs), then run chezmoi apply again." >&2
+  exit 1
+fi
+if ! xcrun --find clang >/dev/null 2>&1; then
+  echo "No compiler found (xcrun). Install Xcode, then run chezmoi apply again." >&2
+  exit 1
+fi
+mkdir -p "$build"
+
+# Zig's own build: herdr-app needs exactly this version, and Homebrew's moves on.
+if [ ! -x "$zig/zig" ]; then
+  tmp=$(mktemp -d "$build/zig.XXXXXX")
+  trap 'rm -rf "$tmp"' EXIT
+  curl -fsSL -o "$tmp/zig.tar.xz" "https://ziglang.org/download/$zig_version/zig-x86_64-macos-$zig_version.tar.xz"
+  echo "$zig_sha256  $tmp/zig.tar.xz" | shasum -a 256 -c - >/dev/null
+  mkdir "$tmp/zig"
+  tar -xf "$tmp/zig.tar.xz" -C "$tmp/zig" --strip-components=1
+  rm -rf "$zig"
+  mv "$tmp/zig" "$zig"
+fi
+
+if [ ! -d "$src/.git" ]; then
+  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" https://github.com/herdrdev/herdr-app.git "$src"
+else
+  git -C "$src" fetch --quiet --depth 1 origin tag "$tag"
+  git -C "$src" -c advice.detachedHead=false checkout --quiet "$tag"
+fi
+git -C "$src" submodule update --quiet --init --depth 1
+
+"$rustup" toolchain install "$rust" --profile minimal --no-self-update
+echo "Building herdr-app $tag. The first build takes several minutes."
+# scripts/install-macos writes PATH into the app's Info.plist, so give it a plain one.
+env PATH="$HOME/.cargo/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" RUSTUP_TOOLCHAIN="$rust" ZIG="$zig/zig" \
+  bash "$src/scripts/install-macos"
+{{ end -}}

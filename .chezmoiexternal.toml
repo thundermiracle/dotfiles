@@ -44,8 +44,8 @@ url = "https://github.com/herdrdev/herdr/releases/latest/download/herdr-linux-{{
 executable = true
 refreshPeriod = "168h"
 {{ end -}}
-{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}
-# Apple Silicon Macs (herdr-app): AI Office (thundermiracle/herdr-ai-office), taken
+{{ if eq .chezmoi.os "darwin" -}}
+# Macs (herdr-app): AI Office (thundermiracle/herdr-ai-office), taken
 # from its main branch's tarball, so no git clone is needed. Each folder under its
 # mods/ goes into ~/.config/herdr-app/mods/. Not exact, so herdr-app's own mods,
 # spaces-dots, and the gpui-kit.d.ts and jsconfig.json herdr-app writes into each

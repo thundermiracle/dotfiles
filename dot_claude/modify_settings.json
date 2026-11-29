@@ -11,13 +11,13 @@
 # 同じコマンドのフックがあればその場で書き換え、なければ末尾にグループを足す（herdr のフックには触らない）。
 #
 # hooks の PreToolUse（matcher "*"）・UserPromptSubmit・Stop・SessionEnd: AI Office（herdr-app の mod。
-# .chezmoiexternal.toml が ~/.config/herdr-app/mods/ai-office/ に置く）のフック。herdr-app を入れる Apple Silicon の
-# Mac だけ。mods/ai-office/hook/register.sh add と同じく sh "<道>" で登録し、ほかの場所の claude-office-act.sh
+# .chezmoiexternal.toml が ~/.config/herdr-app/mods/ai-office/ に置く）のフック。herdr-app を入れる Mac
+# だけ。mods/ai-office/hook/register.sh add と同じく sh "<道>" で登録し、ほかの場所の claude-office-act.sh
 # （リポジトリを clone して登録したものなど）は外す。
 
 status_line='{"type":"command","command":"~/.claude/effort-recorder.sh","refreshInterval":10}'
 office=""
-if [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then
+if [ "$(uname -s)" = Darwin ]; then
   office="sh \"$HOME/.config/herdr-app/mods/ai-office/hook/claude-office-act.sh\""
 fi
 

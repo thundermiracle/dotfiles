@@ -27,8 +27,8 @@ packages:
     - 'raycast'
     - '1password-cli'
     - '1password'
-    # herdr-app ships Apple Silicon builds only. Intel Macs keep the herdr TUI
-    # from .chezmoiexternal.toml.
+    # herdr-app ships Apple Silicon builds only. Intel Macs build it from source
+    # (herdr_app_intel below) and keep the herdr TUI from .chezmoiexternal.toml too.
     casks_arm64:
     - 'herdr-app'
     npm_globals:
@@ -43,3 +43,13 @@ packages:
   # Apple Silicon Macs run herdr-app, which has no herdr plugins.
   herdr_plugins:
   - 'smarzban/herdr-file-viewer'
+  # herdr-app built from source on Intel Macs
+  # (run_onchange_after_7_install-herdr-intel-app.sh). To update, change tag. rust and
+  # zig are the versions that tag's CI uses (.github/workflows/ci.yml in
+  # herdrdev/herdr-app), so check them with it.
+  herdr_app_intel:
+    tag: 'v0.1.18'
+    rust: '1.95.0'
+    zig: '0.16.0'
+    # sha256 of zig-x86_64-macos-<zig>.tar.xz, from https://ziglang.org/download/index.json
+    zig_sha256: '0387557ed1877bc6a2e1802c8391953baddba76081876301c522f52977b52ba7'

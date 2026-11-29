@@ -1,4 +1,4 @@
-{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}
+{{ if eq .chezmoi.os "darwin" -}}
 #!/bin/bash
 # herdr-app の表示レイアウトを main-dots（~/.config/herdr-app/layouts/main-dots.json）に切り替える。
 # chezmoi が置くのはファイルだけで、どのレイアウトを出すかは herdr-app が shared.json の "layout" に覚えている。
