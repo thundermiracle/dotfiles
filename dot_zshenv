@@ -1,0 +1,9 @@
+## herdr-app tabs: keep Kiro CLI from wrapping the shell in kiro-cli-term.
+# The wrapper re-runs `zsh -c` without its arguments, so agents herdr-app starts never ran,
+# and it hides them from herdr-core, so agent-resume couldn't record them.
+# PROCESS_LAUNCHED_BY_Q is what Kiro's own script checks (kiro-cli 2.37.1). It has to be set
+# here, before Kiro's block at the top of ~/.zprofile; ~/.zshrc is too late for a login shell.
+# Not exported. Terminals without $HC_TERMINAL_ID keep Kiro.
+[[ -n $HC_TERMINAL_ID ]] && PROCESS_LAUNCHED_BY_Q=1
+
+. "$HOME/.cargo/env"
